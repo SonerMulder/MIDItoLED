@@ -1,6 +1,8 @@
 #include <MIDI.h>  // Add Midi Library
 
-#define LED 7    // Arduino Board LED is on Pin 13
+#define LED 7    // Arduino Board LED is on Pin 7
+
+int activeNotes = 0;  // Track how many notes are currently held
 
 //Create an instance of the library with default name, serial port and settings
 MIDI_CREATE_DEFAULT_INSTANCE();
@@ -30,20 +32,26 @@ void loop() { // Main loop
 // MyHandleNoteON is the function that will be called by the Midi Library
 // when a MIDI NOTE ON message is received.
 // It will be passed bytes for Channel, Pitch, and Velocity
-void MyHandleNoteOn(byte channel, byte note, byte pitch, byte velocity) { 
-  
-    digitalWrite(LED,true);  //Turn LED 
-  
-  
+void MyHandleNoteOn(byte channel, byte pitch, byte velocity) {
+  if (velocity > 0) {  // Velocity 0 = note off on some keyboards
+    activeNotes++;
+    digitalWrite(LED, HIGH);
+  } else {
+    MyHandleNoteOff(channel, pitch, velocity);  // Treat as note off
+  }
 }
 
 // MyHandleNoteOFF is the function that will be called by the Midi Library
 // when a MIDI NOTE OFF message is received.
 // * A NOTE ON message with Velocity = 0 will be treated as a NOTE OFF message *
 // It will be passed bytes for Channel, Pitch, and Velocity
-void MyHandleNoteOff(byte channel, byte note, byte pitch, byte velocity) { 
-  digitalWrite(LED,LOW);  //Turn LED off
-  
+void MyHandleNoteOff(byte channel, byte pitch, byte velocity) {
+  if (activeNotes > 0) {
+    activeNotes--;
+  }
+  if (activeNotes == 0) {
+    digitalWrite(LED, LOW);  // Only turn off when no notes held
+  }
 }
 
 void flicker() {
